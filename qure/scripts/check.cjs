@@ -153,6 +153,68 @@ const run = expression=>vm.runInContext(expression,sandbox);
   for(let i=0;i<30;i++)await Promise.resolve();
   assert.equal(vm.runInContext('state.icons.length',reloadSandbox),120,'reopening preserves refreshed icon count over stale Worker cache');
   assert.equal(vm.runInContext('state.cacheBust > 0 && state.icons[0].image.includes("&t=")',reloadSandbox),true,'reopening preserves cache-busting raw URLs');
+
+  // Verify 7-day timed auto-refresh lifecycle (first visit -> <7d skip -> >=7d auto-bust -> private mode).
+  const autoDay = 24 * 60 * 60 * 1000;
+  function createAutoSession(autoStorage, blocked = false) {
+    const els = new Map();
+    const doc = {
+      getElementById(id){if(!els.has(id))els.set(id,new Element());return els.get(id);},
+      querySelectorAll(){return [];},createElement(tag){const e=new Element();e.tagName=tag.toUpperCase();return e;},
+      createDocumentFragment(){const f=new Element();f.isFragment=true;return f;},listeners:{},body:new Element(),
+      addEventListener(type,fn){(this.listeners[type] ||= []).push(fn);},dispatchEvent(){},hidden:false
+    };
+    let cleared = 0;
+    const sb = {
+      window:{scrollX:0,scrollY:0,scrollTo(){}},requestAnimationFrame:cb=>cb(),document:doc,
+      localStorage:{
+        getItem(k){if(blocked)throw new Error('blocked');return autoStorage.has(k)?autoStorage.get(k):null;},
+        setItem(k,v){if(blocked)throw new Error('blocked');autoStorage.set(k,String(v));}
+      },
+      caches:{keys:async()=>['qure-v1'],delete:async()=>{cleared++;return true;}},
+      setInterval(){},setTimeout(){},clearTimeout(){},console,URL,AbortSignal,Event,CustomEvent,Blob,
+      fetch:async url=>{
+        if(url.includes('README.md'))return {ok:true,text:async()=>''};
+        if(url.includes('api.github.com'))return {ok:true,json:async()=>({tree:fixtures.map(p=>({path:p,type:'blob',sha:'fresh7d'}))})};
+        if(url.includes('qure-tree'))return {ok:true,json:async()=>({syncedAt:100,tree:fixtures.map(p=>({path:p,type:'blob',sha:'worker1'}))})};
+        return {ok:true,json:async()=>({icons:[]})};
+      }
+    };
+    vm.createContext(sb);
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'../app.js'),'utf8'),sb);
+    return { sb, doc, get cleared(){return cleared;} };
+  }
+  const autoStorage = new Map();
+  const firstVisit = createAutoSession(autoStorage);
+  for(let i=0;i<30;i++)await Promise.resolve();
+  assert.equal(vm.runInContext('state.cacheBust',firstVisit.sb),0,'first visit does not force cache bust');
+  assert.equal(firstVisit.cleared,0,'first visit does not clear Cache Storage');
+  assert.ok(Number(autoStorage.get('qure-auto-refresh-v1')) > 0,'first visit records auto-refresh baseline timestamp');
+
+  // Revisit after 3 days (< 7 days): stays on normal CDN/Worker path.
+  autoStorage.set('qure-auto-refresh-v1', String(Date.now() - 3 * autoDay));
+  const midVisit = createAutoSession(autoStorage);
+  for(let i=0;i<30;i++)await Promise.resolve();
+  assert.equal(vm.runInContext('state.cacheBust',midVisit.sb),0,'revisit within 7 days skips auto-refresh');
+  assert.equal(midVisit.cleared,0,'revisit within 7 days does not clear Cache Storage');
+
+  // Revisit after 8 days (>= 7 days): automatically refreshes cache and resets 7-day timer.
+  const staleStamp = Date.now() - 8 * autoDay;
+  autoStorage.set('qure-auto-refresh-v1', String(staleStamp));
+  const dueVisit = createAutoSession(autoStorage);
+  for(let i=0;i<30;i++)await Promise.resolve();
+  assert.equal(dueVisit.cleared,1,'revisit after 7 days clears Cache Storage automatically');
+  assert.equal(vm.runInContext('state.cacheBust > 0',dueVisit.sb),true,'revisit after 7 days activates cache-bust timestamp');
+  assert.equal(vm.runInContext('state.icons[0].image.includes("raw.githubusercontent.com") && state.icons[0].image.includes("&t=")',dueVisit.sb),true,'auto-refresh uses timestamped raw URLs');
+  assert.ok(Number(autoStorage.get('qure-auto-refresh-v1')) > staleStamp,'auto-refresh resets the 7-day countdown');
+  assert.equal(dueVisit.doc.getElementById('toast').textContent,'已自动刷新缓存，已加载最新图标。','auto-refresh shows subtle confirmation toast');
+
+  // Private mode (localStorage blocked) degrades safely without looping.
+  const privateVisit = createAutoSession(new Map(), true);
+  for(let i=0;i<30;i++)await Promise.resolve();
+  assert.equal(vm.runInContext('state.cacheBust',privateVisit.sb),0,'private mode with blocked storage skips auto-refresh');
+  assert.equal(privateVisit.cleared,0,'private mode does not clear Cache Storage');
+
   assert.equal(run('makeIcon("docs/test.svg")'),null);
   const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
   assert.ok(!fs.existsSync(path.join(__dirname,'../playground.js')),'playground script removed');

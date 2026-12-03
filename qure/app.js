@@ -11,10 +11,13 @@ const INTERVAL = 5 * 60 * 1000;
 const PAGE_SIZE = 84;
 const CACHE_STATE_KEY = 'qure-refresh-cache-v1';
 const CACHE_BUST_TTL = 12 * 60 * 60 * 1000;
+const AUTO_REFRESH_KEY = 'qure-auto-refresh-v1';
+const AUTO_REFRESH_TTL = 7 * 24 * 60 * 60 * 1000;
 const $ = id => document.getElementById(id);
 const state = { icons: [], category: 'all', query: '', sort: 'az', limit: PAGE_SIZE, current: null, busy: false, synced: 0, cacheBust: 0 };
 let toastTimer;
 let firstGridRender = true;
+let lastAutoRefreshAt = 0;
 const labelCache = new Map();
 const view = { x: 0, y: 0, pointers: new Map() };
 let dataVersion = 0;
@@ -56,6 +59,36 @@ function writeRefreshCache(bustAt, icons, staleSig = '') {
       try { localStorage.setItem(CACHE_STATE_KEY, JSON.stringify({ bustAt, staleSig })); } catch {}
     }
   }
+}
+function readAutoRefreshAt() {
+  try {
+    const raw = localStorage.getItem(AUTO_REFRESH_KEY);
+    if (raw !== null) {
+      const ts = Number(raw);
+      if (Number.isFinite(ts) && ts > 0) return ts;
+    }
+    const cacheRaw = localStorage.getItem(CACHE_STATE_KEY);
+    if (cacheRaw) {
+      const parsed = JSON.parse(cacheRaw);
+      if (parsed && typeof parsed.bustAt === 'number' && parsed.bustAt > 0) return parsed.bustAt;
+    }
+    return 0;
+  } catch { return null; }
+}
+function writeAutoRefreshAt(ts) {
+  if (!Number.isFinite(ts) || ts <= 0) return;
+  lastAutoRefreshAt = Math.max(lastAutoRefreshAt, ts);
+  try { localStorage.setItem(AUTO_REFRESH_KEY, String(ts)); } catch {}
+}
+function isAutoRefreshDue(now = Date.now()) {
+  const stored = readAutoRefreshAt();
+  if (stored === null) return false;
+  const latest = Math.max(stored, lastAutoRefreshAt);
+  if (!latest) {
+    writeAutoRefreshAt(now);
+    return false;
+  }
+  return now - latest >= AUTO_REFRESH_TTL;
 }
 
 function toast(message) {
@@ -190,6 +223,7 @@ async function sync(manual = false, bustCache = false) {
         ? (previousSig && previousSig !== nextSig ? previousSig : readRefreshCache()?.staleSig || '')
         : (persisted?.staleSig || '');
       writeRefreshCache(state.cacheBust, state.icons, staleSig);
+      if (bustCache) writeAutoRefreshAt(state.cacheBust);
     }
     $('error').hidden = true;
     $('all-count').textContent = state.icons.length.toLocaleString();
@@ -203,8 +237,10 @@ async function sync(manual = false, bustCache = false) {
       const updated = state.icons.find(icon => icon.path === state.current.path);
       if (updated) { state.current = updated; $('preview-image').src = updated.image; }
     }
-    if (bustCache) toast(result.fallback ? qText('已跳过缓存并从订阅清单刷新。') : qText('缓存已刷新，已加载最新图标。'));
-    else if (manual) toast(result.fallback ? qText('已从订阅清单刷新；新增图标以清单更新为准。') : qText('已经是图标库的最新版本。'));
+    if (bustCache) {
+      if (manual) toast(result.fallback ? qText('已跳过缓存并从订阅清单刷新。') : qText('缓存已刷新，已加载最新图标。'));
+      else toast(result.fallback ? qText('已自动跳过缓存并从订阅清单刷新。') : qText('已自动刷新缓存，已加载最新图标。'));
+    } else if (manual) toast(result.fallback ? qText('已从订阅清单刷新；新增图标以清单更新为准。') : qText('已经是图标库的最新版本。'));
   } catch (error) {
     if (bustCache) state.cacheBust = previousBust;
     $('error').hidden = false;
@@ -212,7 +248,7 @@ async function sync(manual = false, bustCache = false) {
     $('sync-label').textContent = qText('连接未完成');
     if (state.icons.length) { render(); $('status').textContent += qText(' · 更新失败，保留本次已加载列表'); }
     else { $('grid').replaceChildren(); $('status').textContent = qText('未加载图标'); }
-    if (bustCache) toast(qText('刷新缓存失败，请检查网络连接。'));
+    if (manual && bustCache) toast(qText('刷新缓存失败，请检查网络连接。'));
   } finally {
     state.busy = false;
     $('grid').setAttribute('aria-busy', 'false');
@@ -485,14 +521,19 @@ document.addEventListener('keydown', event => {
   if (actions[event.key]) { event.preventDefault(); actions[event.key](); }
 });
 document.addEventListener('keydown', event => { if (event.key === '/' && !$('preview').open && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !event.ctrlKey && !event.metaKey) { event.preventDefault(); $('search').focus(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - state.synced >= INTERVAL) sync(); });
-setInterval(() => { if (!document.hidden) sync(); }, INTERVAL);
-const bootBust = readRefreshCache()?.bustAt;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  const autoBust = isAutoRefreshDue();
+  if (autoBust || Date.now() - state.synced >= INTERVAL) sync(false, autoBust);
+});
+setInterval(() => { if (!document.hidden) sync(false, isAutoRefreshDue()); }, INTERVAL);
+const bootAutoRefresh = isAutoRefreshDue();
+const bootBust = bootAutoRefresh ? Date.now() : readRefreshCache()?.bustAt;
 document.querySelectorAll('[data-feature]').forEach(img => {
   const encoded = `icon/svg/${img.dataset.group || 'common'}/${encodeURIComponent(img.dataset.feature)}.svg`;
   img.src = bootBust ? `${RAW}${encoded}?t=${bootBust}` : `${CDN}${encoded}`;
 });
-sync();
+sync(false, bootAutoRefresh);
 
 // Exhibition motion stays optional and never blocks browsing or data loading.
 if (typeof IntersectionObserver === 'function' && !reducedMotion()) {

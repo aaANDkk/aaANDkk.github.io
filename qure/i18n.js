@@ -257,6 +257,8 @@
   "正在刷新缓存…": "Refreshing cache…",
   "缓存已刷新，已加载最新图标。": "Cache cleared. Latest icons loaded.",
   "已跳过缓存并从订阅清单刷新。": "Bypassed cache and refreshed from subscription manifest.",
+  "已自动刷新缓存，已加载最新图标。": "Cache refreshed automatically. Latest icons loaded.",
+  "已自动跳过缓存并从订阅清单刷新。": "Automatically bypassed cache and refreshed from subscription manifest.",
   "刷新缓存失败，请检查网络连接。": "Failed to refresh cache. Check your connection."
 };
 
