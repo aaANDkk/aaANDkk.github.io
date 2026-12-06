@@ -9,7 +9,7 @@ const CDN = `https://fastly.jsdelivr.net/gh/${REPO}@${BRANCH}/`;
 const WORKER_TREE_URL = 'https://visit-counter.kyleqin0603.workers.dev/qure-tree';
 const INTERVAL = 5 * 60 * 1000;
 const PAGE_SIZE = 84;
-const CACHE_STATE_KEY = 'qure-refresh-cache-v2';
+const CACHE_STATE_KEY = 'qure-refresh-cache-v3';
 const CACHE_BUST_TTL = 12 * 60 * 60 * 1000;
 const AUTO_REFRESH_KEY = 'qure-auto-refresh-v1';
 const AUTO_REFRESH_TTL = 7 * 24 * 60 * 60 * 1000;
@@ -102,7 +102,9 @@ function makeIcon(path, revision = '') {
   if (!match) return null;
   const folder = match[1].toLowerCase();
   const name = match[2];
-  const category = folder === 'flag' && /^circle_/i.test(name) ? 'circle-flag' : folder;
+  const category = folder === 'flag'
+    ? (/^circle_/i.test(name) ? 'circle-flag' : /^square_/i.test(name) ? 'square-flag' : 'flag')
+    : folder;
   const encoded = path.split('/').map(encodeURIComponent).join('/');
   const url = RAW + encoded;
   const image = state.cacheBust
@@ -112,6 +114,7 @@ function makeIcon(path, revision = '') {
 }
 function categoryLabel(category) {
   if (category === 'circle-flag') return qText('CIRCULAR FLAGS / 圆形旗帜');
+  if (category === 'square-flag') return qText('SQUARE FLAGS / 方形旗帜');
   if (category === 'flag') return qText('RECTANGULAR FLAGS / 矩形旗帜');
   return qText('BRANDS & SERVICES / 品牌与服务');
 }
@@ -271,7 +274,7 @@ async function sync(manual = false, bustCache = false) {
 function currentFilterKey() {
   return `${dataVersion}|${state.category}|${state.query}|${state.sort}|${state.query.trim() ? labelVersion : 0}`;
 }
-const CATEGORY_ORDER = { common: 0, flag: 1, 'circle-flag': 2 };
+const CATEGORY_ORDER = { common: 0, flag: 1, 'square-flag': 2, 'circle-flag': 3 };
 function filtered() {
   const key = currentFilterKey();
   if (key === cachedFilterKey) return cachedFiltered;
@@ -280,9 +283,11 @@ function filtered() {
     if (state.category !== 'all' && icon.category !== state.category) return false;
     const tags = icon.category === 'circle-flag'
       ? '圆形 旗帜 地区 国家 circle flag'
-      : icon.category === 'flag'
-        ? '矩形 旗帜 地区 国家 rect flag'
-        : '品牌 服务';
+      : icon.category === 'square-flag'
+        ? '方形 旗帜 地区 国家 square flag'
+        : icon.category === 'flag'
+          ? '矩形 旗帜 地区 国家 rect flag'
+          : '品牌 服务';
     return words.every(word => `${icon.name} ${icon.label || ''} ${tags}`.toLowerCase().includes(word));
   }).sort((a,b) => (state.sort === 'za' ? -1 : 1) * (
     a.name.localeCompare(b.name, 'en', {numeric:true}) ||
@@ -305,7 +310,10 @@ async function loadLabels(bustCache = false) {
       try {
         const file = decodeURIComponent(match[1]);
         labels.set(`icon/svg/${category}/${file}`, match[2]);
-        if (category === 'flag' && !/^circle_/i.test(file)) labels.set(`icon/svg/flag/Circle_${file}`, match[2]);
+        if (category === 'flag' && !/^(circle|square)_/i.test(file)) {
+          labels.set(`icon/svg/flag/Square_${file}`, match[2]);
+          labels.set(`icon/svg/flag/Circle_${file}`, match[2]);
+        }
       } catch {}
     }
     return labels;

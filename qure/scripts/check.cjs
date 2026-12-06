@@ -30,7 +30,7 @@ const document = {
   addEventListener(type,handler){(this.listeners[type] ||= []).push(handler);},
   dispatchEvent(event){for(const handler of this.listeners[event.type]||[])handler(event);},hidden:false
 };
-const fixtures = ['icon/svg/common/Claude.svg','icon/svg/common/ChatGPT.svg','icon/svg/flag/Japan.svg','icon/svg/flag/United_States.svg','icon/svg/flag/Circle_Japan.svg','docs/assets/overview.svg'];
+const fixtures = ['icon/svg/common/Claude.svg','icon/svg/common/ChatGPT.svg','icon/svg/flag/Japan.svg','icon/svg/flag/United_States.svg','icon/svg/flag/Square_Japan.svg','icon/svg/flag/Circle_Japan.svg','docs/assets/overview.svg'];
 let failTree=false,failAll=false;
 const storage = new Map();
 const viewport = {scrollX:0,scrollY:640,scrollTo(position){this.scrollX=position.left;this.scrollY=position.top;}};
@@ -50,19 +50,22 @@ const run = expression=>vm.runInContext(expression,sandbox);
 (async()=>{
   // Drain initial data sync and asynchronous name index reads.
   for(let i=0;i<20;i++)await Promise.resolve();
-  assert.equal(run('state.icons.length'),5,'exclude non-icon SVGs');
+  assert.equal(run('state.icons.length'),6,'exclude non-icon SVGs');
   assert.equal(run('state.icons[0].image.includes("abc123")'),true,'version SVG requests by content SHA');
   run('state.query="claude"'); assert.equal(run('filtered().length'),1);
   run('render()');assert.equal(document.getElementById('grid').children[0].style.animation,'none','filtering must not replay card entrance motion');
-  run('state.query="日本"'); assert.equal(run('filtered().length'),2,'flag labels also match Circle_ flag entries'); assert.equal(run('filtered().some(i=>i.name==="Japan") && filtered().some(i=>i.name==="Circle_Japan")'),true);
+  run('state.query="日本"'); assert.equal(run('filtered().length'),3,'flag labels also match Square_ and Circle_ flag entries'); assert.equal(run('filtered().some(i=>i.name==="Japan") && filtered().some(i=>i.name==="Square_Japan") && filtered().some(i=>i.name==="Circle_Japan")'),true);
   run('state.query="";state.category="flag"'); assert.equal(run('filtered().length'),2);
+  run('state.category="square-flag"'); assert.equal(run('filtered().length'),1); assert.equal(run('filtered()[0].path'),'icon/svg/flag/Square_Japan.svg');
+  run('showPreview(filtered()[0])'); assert.equal(document.getElementById('preview-category').textContent,'SQUARE FLAGS / 方形旗帜');
   run('state.category="circle-flag"'); assert.equal(run('filtered().length'),1); assert.equal(run('filtered()[0].path'),'icon/svg/flag/Circle_Japan.svg');
   run('showPreview(filtered()[0])'); assert.equal(document.getElementById('preview-category').textContent,'CIRCULAR FLAGS / 圆形旗帜');
   run('state.category="all";state.sort="za"'); assert.equal(run('filtered()[0].name'),'United_States');
+  run('changeCategory("square-flag")');assert.equal(viewport.scrollY,640,'square-flag category change preserves viewport position');
   run('changeCategory("circle-flag")');assert.equal(viewport.scrollY,640,'circle-flag category change preserves viewport position');
   run('changeCategory("flag")');assert.equal(viewport.scrollY,640,'category change preserves viewport position');
   run('changeCategory("all")');assert.equal(viewport.scrollY,640);
-  run('state.query="no match";render()');document.getElementById('reset').click();assert.equal(run('filtered().length'),5,'reset still works when all category is already active');
+  run('state.query="no match";render()');document.getElementById('reset').click();assert.equal(run('filtered().length'),6,'reset still works when all category is already active');
   run('showPreview(state.icons[0]);document.getElementById("zoom").value=320;setZoom()'); assert.equal(document.getElementById('preview-image').style.width,'320px');
   document.getElementById('zoom-in').click();assert.equal(Number(document.getElementById('zoom').value),384);
   document.getElementById('zoom-out').click();assert.equal(Number(document.getElementById('zoom').value),320);
@@ -85,7 +88,7 @@ const run = expression=>vm.runInContext(expression,sandbox);
   assert.equal(run('view.pointers.size'),0);
   run('zoomAt(99999)');assert.equal(Number(document.getElementById('zoom').value),1024);
   run('resetView();stepPreview(1)');assert.equal(run('state.current.name'),'Circle_Japan');
-  failTree=true; const fallback=await run('getIcons()'); assert.equal(fallback.fallback,true);assert.equal(fallback.icons.length,5);
+  failTree=true; const fallback=await run('getIcons()'); assert.equal(fallback.fallback,true);assert.equal(fallback.icons.length,6);
   failTree=false;
   let clearedCaches=0;
   sandbox.caches={keys:async()=>['qure-v1'],delete:async()=>{clearedCaches++;return true;}};
@@ -95,7 +98,7 @@ const run = expression=>vm.runInContext(expression,sandbox);
   assert.equal(run('state.cacheBust > 0'),true,'refresh cache sets cache-busting timestamp');
   assert.equal(run('state.icons[0].image.includes("raw.githubusercontent.com") && state.icons[0].image.includes("&t=")'),true,'refresh cache bypasses CDN cache with timestamped raw URLs');
   assert.equal(document.getElementById('refresh-cache').disabled,false,'refresh cache button re-enables after completion');
-  failAll=true;await run('sync()');assert.equal(run('state.icons.length'),5,'failed refresh preserves loaded icons');assert.equal(document.getElementById('error').hidden,false);
+  failAll=true;await run('sync()');assert.equal(run('state.icons.length'),6,'failed refresh preserves loaded icons');assert.equal(document.getElementById('error').hidden,false);
   failAll=false;
 
   // Verify incremental #more append keeps existing card nodes untouched.
