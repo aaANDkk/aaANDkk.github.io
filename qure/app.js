@@ -9,7 +9,7 @@ const CDN = `https://fastly.jsdelivr.net/gh/${REPO}@${BRANCH}/`;
 const WORKER_TREE_URL = 'https://visit-counter.kyleqin0603.workers.dev/qure-tree';
 const INTERVAL = 5 * 60 * 1000;
 const PAGE_SIZE = 84;
-const CACHE_STATE_KEY = 'qure-refresh-cache-v1';
+const CACHE_STATE_KEY = 'qure-refresh-cache-v2';
 const CACHE_BUST_TTL = 12 * 60 * 60 * 1000;
 const AUTO_REFRESH_KEY = 'qure-auto-refresh-v1';
 const AUTO_REFRESH_TTL = 7 * 24 * 60 * 60 * 1000;
@@ -100,12 +100,20 @@ function toast(message) {
 function makeIcon(path, revision = '') {
   const match = /^icon\/svg\/(common|flag)\/([^/]+)\.svg$/i.exec(path);
   if (!match) return null;
+  const folder = match[1].toLowerCase();
+  const name = match[2];
+  const category = folder === 'flag' && /^circle_/i.test(name) ? 'circle-flag' : folder;
   const encoded = path.split('/').map(encodeURIComponent).join('/');
   const url = RAW + encoded;
   const image = state.cacheBust
     ? `${RAW}${encoded}?v=${encodeURIComponent(revision)}&t=${state.cacheBust}`
     : `${CDN}${encoded}?v=${encodeURIComponent(revision)}`;
-  return { path, sha: revision, name: match[2], label: labelCache.get(path), category: match[1].toLowerCase(), url, image };
+  return { path, sha: revision, name, label: labelCache.get(path), category, url, image };
+}
+function categoryLabel(category) {
+  if (category === 'circle-flag') return qText('CIRCULAR FLAGS / 圆形旗帜');
+  if (category === 'flag') return qText('RECTANGULAR FLAGS / 矩形旗帜');
+  return qText('BRANDS & SERVICES / 品牌与服务');
 }
 function request(url, timeout = 18000) {
   return fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(timeout) }).then(response => {
@@ -263,14 +271,23 @@ async function sync(manual = false, bustCache = false) {
 function currentFilterKey() {
   return `${dataVersion}|${state.category}|${state.query}|${state.sort}|${state.query.trim() ? labelVersion : 0}`;
 }
+const CATEGORY_ORDER = { common: 0, flag: 1, 'circle-flag': 2 };
 function filtered() {
   const key = currentFilterKey();
   if (key === cachedFilterKey) return cachedFiltered;
   const words = state.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  cachedFiltered = state.icons.filter(icon =>
-    (state.category === 'all' || icon.category === state.category) &&
-    words.every(word => `${icon.name} ${icon.label || ''} ${icon.category === 'flag' ? '旗帜 地区 国家' : '品牌 服务'}`.toLowerCase().includes(word))
-  ).sort((a,b) => (state.sort === 'za' ? -1 : 1) * a.name.localeCompare(b.name, 'en', {numeric:true}));
+  cachedFiltered = state.icons.filter(icon => {
+    if (state.category !== 'all' && icon.category !== state.category) return false;
+    const tags = icon.category === 'circle-flag'
+      ? '圆形 旗帜 地区 国家 circle flag'
+      : icon.category === 'flag'
+        ? '矩形 旗帜 地区 国家 rect flag'
+        : '品牌 服务';
+    return words.every(word => `${icon.name} ${icon.label || ''} ${tags}`.toLowerCase().includes(word));
+  }).sort((a,b) => (state.sort === 'za' ? -1 : 1) * (
+    a.name.localeCompare(b.name, 'en', {numeric:true}) ||
+    (CATEGORY_ORDER[a.category] ?? 9) - (CATEGORY_ORDER[b.category] ?? 9)
+  ));
   cachedFilterKey = key;
   return cachedFiltered;
 }
@@ -285,7 +302,11 @@ async function loadLabels(bustCache = false) {
     const text = await response.text();
     const labels = new Map();
     for (const match of text.matchAll(/<img\s+src="([^"\n]+\.svg)"[^>]*\salt="([^"\n]+)"/g)) {
-      try { labels.set(`icon/svg/${category}/${decodeURIComponent(match[1])}`, match[2]); } catch {}
+      try {
+        const file = decodeURIComponent(match[1]);
+        labels.set(`icon/svg/${category}/${file}`, match[2]);
+        if (category === 'flag' && !/^circle_/i.test(file)) labels.set(`icon/svg/flag/Circle_${file}`, match[2]);
+      } catch {}
     }
     return labels;
   }));
@@ -355,7 +376,7 @@ function showPreview(icon) {
   view.pointers.clear();
   state.current = icon;
   $('preview-title').textContent = icon.name.replace(/_/g,' ');
-  $('preview-category').textContent = icon.category === 'flag' ? qText('REGIONS & FLAGS / 地区与旗帜') : qText('BRANDS & SERVICES / 品牌与服务');
+  $('preview-category').textContent = categoryLabel(icon.category);
   $('preview-path').textContent = icon.path;
   $('preview-image').alt = icon.label || icon.name;
   $('preview-image').hidden = false;
@@ -563,6 +584,6 @@ document.querySelectorAll('[data-feature]').forEach(img => {
 
 document.addEventListener('qure-language-changed', () => {
   if (state.icons.length) render();
-  if (state.current) $('preview-category').textContent = qText(state.current.category === 'flag' ? 'REGIONS & FLAGS / 地区与旗帜' : 'BRANDS & SERVICES / 品牌与服务');
+  if (state.current) $('preview-category').textContent = categoryLabel(state.current.category);
   document.querySelectorAll('[data-feature]').forEach(img => { const tile=img.closest('[role=\"button\"]'); if(tile) tile.setAttribute('aria-label',qText('预览 {0}', img.alt)); });
 });

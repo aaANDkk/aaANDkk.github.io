@@ -50,6 +50,6 @@ assert.equal(app.nav.textContent,'图标库');
 assert.equal(app.events,3,'one update event per language application');
 const privateMode=setup(null,true);privateMode.api.setLanguage('en');assert.equal(privateMode.nav.textContent,'Icons');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
-assert.ok(html.indexOf('src="i18n.js"')<html.indexOf('src="app.js"'));
+assert.ok(html.indexOf('src="i18n.js')<html.indexOf('src="app.js'));
 assert.ok(html.includes('value="az"'));
 console.log('PASS: language switching, translated messages and attributes, saved preference, storage denied, stable route values and user input.');
