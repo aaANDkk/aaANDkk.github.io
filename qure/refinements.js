@@ -95,14 +95,19 @@
         requestAnimationFrame(updateHeader);
       }
     }, { passive: true });
-    window.addEventListener('resize', () => {
-      lastInkTarget = undefined;
-      updateHeader();
-    }, { passive: true });
-    document.addEventListener('qure-language-changed', () => {
+    const resyncNavInk = () => requestAnimationFrame(() => {
       lastInkTarget = undefined;
       updateHeader();
     });
+    window.addEventListener('resize', resyncNavInk, { passive: true });
+    window.addEventListener('orientationchange', resyncNavInk, { passive: true });
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(resyncNavInk).observe(nav);
+    }
+    document.addEventListener('qure-language-changed', resyncNavInk);
+    if (document.fonts && typeof document.fonts.ready?.then === 'function') {
+      document.fonts.ready.then(resyncNavInk);
+    }
     updateHeader();
   }
 
