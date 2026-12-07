@@ -120,7 +120,7 @@
       const selected = container.querySelector(activeSelector);
       if (!selected) return;
       const left = selected.offsetLeft;
-      const right = Math.max(0, container.clientWidth - left - selected.offsetWidth);
+      const right = container.clientWidth - left - selected.offsetWidth;
       if (!animate || prevLeft === null) {
         ink.classList.remove('to-end', 'to-start');
       } else if (left > prevLeft) {
@@ -135,15 +135,25 @@
       ink.style.right = `${right}px`;
       ink.style.top = `${selected.offsetTop}px`;
       ink.style.height = `${selected.offsetHeight}px`;
+      if (animate && container.scrollWidth > container.clientWidth && typeof selected.scrollIntoView === 'function') {
+        selected.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      }
     };
 
-    container.querySelectorAll(itemSelector).forEach(button => {
+    const items = [...container.querySelectorAll(itemSelector)];
+    items.forEach(button => {
       button.addEventListener('click', () => requestAnimationFrame(() => position(true)));
     });
     if (typeof ResizeObserver === 'function') {
-      new ResizeObserver(() => position(false)).observe(container);
+      const ro = new ResizeObserver(() => position(false));
+      ro.observe(container);
+      items.forEach(button => ro.observe(button));
     }
+    document.addEventListener('qure-icons-updated', () => requestAnimationFrame(() => position(false)));
     document.addEventListener('qure-language-changed', () => requestAnimationFrame(() => position(false)));
+    if (document.fonts && typeof document.fonts.ready?.then === 'function') {
+      document.fonts.ready.then(() => requestAnimationFrame(() => position(false)));
+    }
     position(false);
   }
 

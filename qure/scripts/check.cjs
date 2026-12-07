@@ -60,6 +60,7 @@ const run = expression=>vm.runInContext(expression,sandbox);
   run('showPreview(filtered()[0])'); assert.equal(document.getElementById('preview-category').textContent,'SQUARE FLAGS / 方形旗帜');
   run('state.category="circle-flag"'); assert.equal(run('filtered().length'),1); assert.equal(run('filtered()[0].path'),'icon/svg/flag/Circle_Japan.svg');
   run('showPreview(filtered()[0])'); assert.equal(document.getElementById('preview-category').textContent,'CIRCULAR FLAGS / 圆形旗帜');
+  assert.equal(run('findFeatureIcon({dataset:{feature:"Circle_Japan",group:"circle-flag"}})?.path'),'icon/svg/flag/Circle_Japan.svg','featured circular flags resolve to flag folder');
   run('state.category="all";state.sort="za"'); assert.equal(run('filtered()[0].name'),'United_States');
   run('changeCategory("square-flag")');assert.equal(viewport.scrollY,640,'square-flag category change preserves viewport position');
   run('changeCategory("circle-flag")');assert.equal(viewport.scrollY,640,'circle-flag category change preserves viewport position');

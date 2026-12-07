@@ -373,10 +373,17 @@ function render(appendOnly = false) {
     $('empty').querySelector('h3').textContent = qText('还没有找到这枚图标');
     $('empty').querySelector('p').textContent = qText('试试其他名称，或切换分类。');
 }
+function featureFolder(group) {
+  return group === 'flag' || group === 'square-flag' || group === 'circle-flag' ? 'flag' : (group || 'common');
+}
+function findFeatureIcon(img) {
+  const target = `icon/svg/${featureFolder(img.dataset.group)}/${img.dataset.feature}.svg`.toLowerCase();
+  return state.icons.find(i => i.path.toLowerCase() === target);
+}
 function refreshFeatured(force = false) {
   document.querySelectorAll('[data-feature]').forEach(img => {
     if (!force && img.dataset.preloaded === 'true') return;
-    const icon = state.icons.find(i => i.name.toLowerCase() === img.dataset.feature.toLowerCase() && i.category === (img.dataset.group || 'common'));
+    const icon = findFeatureIcon(img);
     if (icon) img.src = icon.image;
   });
 }
@@ -559,7 +566,7 @@ setInterval(() => { if (!document.hidden) sync(false, isAutoRefreshDue()); }, IN
 const bootAutoRefresh = isAutoRefreshDue();
 const bootBust = bootAutoRefresh ? Date.now() : readRefreshCache()?.bustAt;
 document.querySelectorAll('[data-feature]').forEach(img => {
-  const encoded = `icon/svg/${img.dataset.group || 'common'}/${encodeURIComponent(img.dataset.feature)}.svg`;
+  const encoded = `icon/svg/${featureFolder(img.dataset.group)}/${encodeURIComponent(img.dataset.feature)}.svg`;
   img.src = bootBust ? `${RAW}${encoded}?t=${bootBust}` : `${CDN}${encoded}`;
 });
 sync(false, bootAutoRefresh);
@@ -585,7 +592,7 @@ document.querySelectorAll('.hero-art').forEach(art => {
 document.querySelectorAll('[data-feature]').forEach(img => {
   const tile = img.parentElement;
   tile.setAttribute('role','button'); tile.setAttribute('tabindex','0'); tile.setAttribute('aria-label',qText('预览 {0}', img.alt));
-  const open = () => { const icon = state.icons.find(item => item.name.toLowerCase() === img.dataset.feature.toLowerCase() && item.category === (img.dataset.group || 'common')); if (icon) showPreview(icon); else toast(qText('图标库正在连接，请稍后再试。')); };
+  const open = () => { const icon = findFeatureIcon(img); if (icon) showPreview(icon); else toast(qText('图标库正在连接，请稍后再试。')); };
   tile.onclick = open;
   tile.addEventListener('keydown',event=>{if(event.key === 'Enter' || event.key === ' '){event.preventDefault();open();}});
 });
