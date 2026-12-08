@@ -61,6 +61,7 @@
   }
 
   .skip-content,
+  .topbar,
   .topbar nav,
   .topbar nav > a,
   .topbar .nav-github,
@@ -216,24 +217,43 @@ kbd,
 }
 
 /* ---------- Top Navigation & Moving Squircle Ink ---------- */
+:root {
+  scroll-padding-top: 96px;
+}
+
 .skip-content {
   border-radius: var(--r-sm);
 }
 
 .topbar {
-  height: 68px;
+  position: sticky;
+  top: 14px;
+  z-index: 25;
+  width: min(1268px, calc(100% - 12%));
+  max-width: none;
+  height: 64px;
+  margin: 14px auto 0;
+  padding: 0 14px 0 18px;
   gap: 16px;
-  background: color-mix(in srgb, var(--paper) 84%, transparent);
-  backdrop-filter: blur(16px) saturate(1.15);
-  -webkit-backdrop-filter: blur(16px) saturate(1.15);
-  border-bottom: 1px solid transparent;
-  transition: background-color 0.25s var(--ease-out), border-color 0.25s var(--ease-out), box-shadow 0.3s var(--ease-out);
+  border: 1px solid rgb(186 168 138 / 0.36);
+  border-radius: var(--r-lg);
+  background: linear-gradient(180deg, rgb(255 253 248 / 0.84), rgb(250 244 233 / 0.76));
+  backdrop-filter: blur(22px) saturate(1.32);
+  -webkit-backdrop-filter: blur(22px) saturate(1.32);
+  box-shadow:
+    0 8px 28px rgb(82 60 28 / 0.06),
+    0 1.5px 4px rgb(82 60 28 / 0.04),
+    inset 0 1px 0 rgb(255 255 255 / 0.90);
+  transition: background 0.3s var(--ease-out), border-color 0.3s var(--ease-out), box-shadow 0.35s var(--ease-out);
 }
 
 .topbar.is-scrolled {
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
-  border-bottom-color: var(--hairline);
-  box-shadow: 0 6px 22px rgb(88 67 34 / 0.05);
+  background: linear-gradient(180deg, rgb(255 253 248 / 0.94), rgb(249 243 231 / 0.90));
+  border-color: rgb(174 152 118 / 0.48);
+  box-shadow:
+    0 16px 42px rgb(68 50 24 / 0.11),
+    0 3px 10px rgb(68 50 24 / 0.05),
+    inset 0 1px 0 rgb(255 255 255 / 0.96);
 }
 
 .topbar .brand {
@@ -473,15 +493,24 @@ kbd,
 }
 
 .reading-progress {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: -1px;
   height: 2px;
-  background: var(--accent);
+  background: linear-gradient(90deg, var(--accent), var(--ochre));
   border-radius: 99px;
-  opacity: 0.72;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.topbar.is-scrolled .reading-progress {
+  opacity: 0.85;
 }
 
 /* ---------- Hero Section: Claude Editorial × Spring Kinetic Energy ---------- */
 .hero {
-  padding: 64px 0 74px;
+  padding: 50px 0 74px;
 }
 
 .hero .eyebrow {
@@ -1839,7 +1868,9 @@ dialog::backdrop {
 
 @media (max-width: 960px) {
   .topbar {
-    height: 62px;
+    width: calc(100% - 10%);
+    height: 60px;
+    padding: 0 12px 0 16px;
   }
 
   .topbar .brand-note,
@@ -1883,12 +1914,17 @@ dialog::backdrop {
 
 @media (max-width: 680px) {
   :root {
-    scroll-padding-top: 72px;
+    scroll-padding-top: 82px;
   }
 
   .topbar {
-    height: 56px;
+    top: 10px;
+    width: calc(100% - 24px);
+    height: 54px;
+    margin-top: 10px;
+    padding: 0 10px 0 12px;
     gap: 8px;
+    border-radius: var(--r-md);
   }
 
   .topbar .brand {
@@ -1973,8 +2009,8 @@ dialog::backdrop {
   }
 
   .reading-progress {
-    left: 5%;
-    right: 5%;
+    left: 18px;
+    right: 18px;
   }
 
   .usage-guide {
@@ -1984,18 +2020,21 @@ dialog::backdrop {
 
 @media (max-width: 480px) {
   :root {
-    scroll-padding-top: 98px;
+    scroll-padding-top: 110px;
   }
 
   .topbar {
+    top: 8px;
+    width: calc(100% - 20px);
     height: auto;
     min-height: 0;
-    padding-top: 8px;
-    padding-bottom: 8px;
+    margin-top: 8px;
+    padding: 9px 10px;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     row-gap: 7px;
+    border-radius: 20px;
   }
 
   .topbar .brand {
@@ -2126,6 +2165,11 @@ dialog::backdrop {
 }
 
 @media (max-width: 360px) {
+  .topbar {
+    width: calc(100% - 16px);
+    padding: 8px;
+  }
+
   .topbar .brand {
     gap: 6px;
   }
@@ -2176,17 +2220,24 @@ dialog::backdrop {
   }
 }
 
-@media (max-height: 500px) and (orientation: landscape) {
+@media (max-height: 500px) and (max-width: 960px) and (orientation: landscape) {
   :root {
-    scroll-padding-top: 64px;
+    scroll-padding-top: 66px;
   }
 
   .topbar {
-    height: 50px;
-    padding-top: 0;
-    padding-bottom: 0;
+    top: 6px;
+    width: calc(100% - 24px);
+    height: 48px;
+    margin-top: 6px;
+    padding: 0 10px 0 12px;
     flex-wrap: nowrap;
     gap: 10px;
+    border-radius: var(--r-md);
+  }
+
+  .topbar .brand {
+    order: 0;
   }
 
   .topbar .brand > img {
@@ -2211,6 +2262,7 @@ dialog::backdrop {
   }
 
   .topbar-actions {
+    order: 0;
     gap: 6px;
   }
 

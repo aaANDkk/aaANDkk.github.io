@@ -102,7 +102,9 @@
     window.addEventListener('resize', resyncNavInk, { passive: true });
     window.addEventListener('orientationchange', resyncNavInk, { passive: true });
     if (typeof ResizeObserver === 'function') {
-      new ResizeObserver(resyncNavInk).observe(nav);
+      const headerResizeObserver = new ResizeObserver(resyncNavInk);
+      headerResizeObserver.observe(nav);
+      headerResizeObserver.observe(header);
     }
     document.addEventListener('qure-language-changed', resyncNavInk);
     if (document.fonts && typeof document.fonts.ready?.then === 'function') {
