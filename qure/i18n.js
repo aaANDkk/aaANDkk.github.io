@@ -265,7 +265,24 @@
   "已跳过缓存并从订阅清单刷新。": "Bypassed cache and refreshed from subscription manifest.",
   "已自动刷新缓存，已加载最新图标。": "Cache refreshed automatically. Latest icons loaded.",
   "已自动跳过缓存并从订阅清单刷新。": "Automatically bypassed cache and refreshed from subscription manifest.",
-  "刷新缓存失败，请检查网络连接。": "Failed to refresh cache. Check your connection."
+  "刷新缓存失败，请检查网络连接。": "Failed to refresh cache. Check your connection.",
+  "另附 288 × 288 PNG": "Also available as 288 × 288 PNG",
+  "另附 PNG 版本": "PNG version",
+  "复制 PNG 链接": "Copy PNG link",
+  "下载 PNG": "Download PNG",
+  "查看 PNG": "View PNG",
+  "在新标签页打开 PNG": "Open PNG in a new tab",
+  "PNG 链接已复制，可直接使用。": "PNG link copied and ready to use.",
+  "浏览器未允许复制，请手动复制 PNG 链接。": "Clipboard access was blocked. Copy the PNG link manually.",
+  "PNG 已准备下载。": "PNG download started.",
+  "支持复制直链、SVG 源码、YAML 片段，或导入 SVG / PNG 两版 JSON 图标包。": "Copy direct URLs, SVG source, YAML snippets, or import the SVG / PNG JSON icon packs.",
+  "适用于支持 JSON 图标集的应用或工具，SVG 版与 PNG 版按客户端能力选择。": "For apps and tools that support JSON icon collections. Pick the SVG or PNG edition based on what your client supports.",
+  "复制 PNG 版订阅链接": "Copy the PNG edition subscription link",
+  "两版清单的图标与顺序完全一致：SVG 版需要客户端支持矢量格式，PNG 版（288 × 288）适用于只认位图的客户端。": "Both manifests contain the same icons in the same order: the SVG edition needs vector support, while the PNG edition (288 × 288) works in bitmap-only clients.",
+  "不必导入整套图标。支持 SVG 或 PNG 图片链接的应用或网页，可以直接使用单个图标。": "No need to import the whole set. Any app or page that accepts an SVG or PNG image URL can use a single icon.",
+  "需要本地文件时，点击“下载 SVG”或“下载 PNG”；需要嵌入网页时，可使用“复制 SVG 源码”。": "Use “Download SVG” or “Download PNG” for a local file, or “Copy SVG source” to embed it in a page.",
+  "复制 ChatGPT 的 PNG 链接": "Copy the PNG link for ChatGPT",
+  "文件名区分大小写，点击“复制配置片段”或“复制链接”即可直接使用；只支持 PNG 的工具把 icon 指向 PNG 链接即可。": "File names are case-sensitive. Use “Copy config snippet” or “Copy link” directly; for PNG-only tools, point the icon field at the PNG link."
 };
 
   const storageKey = 'qure-language';

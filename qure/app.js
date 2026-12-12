@@ -110,7 +110,12 @@ function makeIcon(path, revision = '') {
   const image = state.cacheBust
     ? `${RAW}${encoded}?v=${encodeURIComponent(revision)}&t=${state.cacheBust}`
     : `${CDN}${encoded}?v=${encodeURIComponent(revision)}`;
-  return { path, sha: revision, name, label: labelCache.get(path), category, url, image };
+  // Every icon ships a 288 x 288 PNG twin at the same relative path under icon/png/.
+  const pngPath = path.replace(/^icon\/svg\//i, 'icon/png/').replace(/\.svg$/i, '.png');
+  const pngEncoded = pngPath.split('/').map(encodeURIComponent).join('/');
+  const pngUrl = RAW + pngEncoded;
+  const pngImage = state.cacheBust ? `${RAW}${pngEncoded}?t=${state.cacheBust}` : `${CDN}${pngEncoded}`;
+  return { path, sha: revision, name, label: labelCache.get(path), category, url, image, pngPath, pngUrl, pngImage };
 }
 function categoryLabel(category) {
   if (category === 'circle-flag') return qText('CIRCULAR FLAGS / 圆形旗帜');
@@ -399,6 +404,9 @@ function showPreview(icon) {
   delete $('preview-image').dataset.fallback;
   $('preview-image').src = icon.image;
   $('source-link').href = `https://github.com/${REPO}/blob/${BRANCH}/${icon.path.split('/').map(encodeURIComponent).join('/')}`;
+  $('png-open').href = icon.pngUrl;
+  $('preview-png').dataset.fallback = '';
+  $('preview-png').src = icon.pngImage;
   resetView();
   const list = filtered();
   const index = list.findIndex(item => item.path === icon.path);
@@ -505,6 +513,25 @@ async function download() {
   } catch { toast(qText('下载失败，请检查网络后重试。')); }
   finally { $('download').disabled = false; }
 }
+async function copyPngLink() {
+  if (!state.current) return;
+  try { await navigator.clipboard.writeText(state.current.pngUrl); toast(qText('PNG 链接已复制，可直接使用。')); }
+  catch { toast(qText('浏览器未允许复制，请手动复制 PNG 链接。')); }
+}
+async function downloadPng() {
+  if (!state.current) return;
+  const icon = state.current;
+  $('download-png').disabled = true;
+  try {
+    let response = await fetch(icon.pngImage, {signal:AbortSignal.timeout(18000)});
+    if (!response.ok) response = await fetch(icon.pngUrl, {signal:AbortSignal.timeout(18000)});
+    if (!response.ok) throw new Error(qText('下载失败'));
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `${icon.name}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast(qText('PNG 已准备下载。'));
+  } catch { toast(qText('下载失败，请检查网络后重试。')); }
+  finally { $('download-png').disabled = false; }
+}
 function changeCategory(category) {
   if (state.category === category) return;
   const position = {left:window.scrollX, top:window.scrollY};
@@ -549,6 +576,12 @@ $('previous').onclick = () => stepPreview(-1);
 $('next').onclick = () => stepPreview(1);
 $('reset-view').onclick = resetView;
 $('copy-svg').onclick = copySvg;
+$('copy-png').onclick = copyPngLink;
+$('download-png').onclick = downloadPng;
+$('preview-png').onerror = () => {
+  const img = $('preview-png');
+  if (state.current && !img.dataset.fallback && img.src !== state.current.pngUrl) { img.dataset.fallback = '1'; img.src = state.current.pngUrl; }
+};
 $('copy-config').onclick = () => { if (state.current) copyText(`icon: "${state.current.url}"`, qText('配置片段已复制，可直接粘贴使用。')); };
 installCanvas();
 document.addEventListener('keydown', event => {
