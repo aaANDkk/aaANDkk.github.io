@@ -131,6 +131,9 @@
   .inspector-reset,
   .canvas-bottom .canvas-step > button,
   .vector-badge,
+  #preview .png-badge,
+  #preview .png-thumb,
+  #preview .png-strip-actions button,
   #preview .modal-actions button,
   #preview .extra-actions > button,
   #preview .extra-actions > a {
