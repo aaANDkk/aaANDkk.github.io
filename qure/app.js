@@ -407,13 +407,14 @@ function showPreview(icon) {
   $('png-open').href = icon.pngUrl;
   $('preview-png').dataset.fallback = '';
   $('preview-png').src = icon.pngImage;
-  resetView();
   const list = filtered();
   const index = list.findIndex(item => item.path === icon.path);
   $('preview-position').textContent = index < 0 ? qText('精选图标') : `${index + 1} / ${list.length}`;
   $('previous').disabled = $('next').disabled = list.length < 2;
   if (typeof $('preview-image').animate === 'function' && !reducedMotion()) $('preview-image').animate([{opacity:0},{opacity:1}],{duration:240});
   if (!$('preview').open) $('preview').showModal();
+  // Fit after the dialog is laid out, otherwise the stage measures 0 on first open.
+  resetView();
 }
 function setZoom() {
   const size = Math.max(48, Math.min(1024, Number($('zoom').value) || 180));
@@ -424,7 +425,15 @@ function setZoom() {
   applyPan();
 }
 function applyPan() { $('preview-image').style.transform = `translate(${view.x}px, ${view.y}px)`; }
-function resetView() { view.x = view.y = 0; $('zoom').value = 180; setZoom(); }
+// Default to the largest square that clears the stage edge, so nothing is clipped on small screens.
+function fitZoomSize() {
+  const rect = $('preview-stage').getBoundingClientRect();
+  if (!rect.width || !rect.height) return 180;
+  // Portrait layouts have a taller stage, so let the icon fill more of it.
+  const cap = typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches ? 240 : 180;
+  return Math.max(48, Math.min(cap, Math.floor(Math.min(rect.width, rect.height) - 36)));
+}
+function resetView() { view.x = view.y = 0; $('zoom').value = fitZoomSize(); setZoom(); }
 function zoomAt(size, anchor = {x:0, y:0}) {
   const previous = Math.max(48,Math.min(1024,Number($('zoom').value) || 180));
   const next = Math.max(48, Math.min(1024, Math.round(size)));
