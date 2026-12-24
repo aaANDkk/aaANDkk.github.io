@@ -282,7 +282,10 @@
   "不必导入整套图标。支持 SVG 或 PNG 图片链接的应用或网页，可以直接使用单个图标。": "No need to import the whole set. Any app or page that accepts an SVG or PNG image URL can use a single icon.",
   "需要本地文件时，点击“下载 SVG”或“下载 PNG”；需要嵌入网页时，可使用“复制 SVG 源码”。": "Use “Download SVG” or “Download PNG” for a local file, or “Copy SVG source” to embed it in a page.",
   "复制 ChatGPT 的 PNG 链接": "Copy the PNG link for ChatGPT",
-  "文件名区分大小写，点击“复制配置片段”或“复制链接”即可直接使用；只支持 PNG 的工具把 icon 指向 PNG 链接即可。": "File names are case-sensitive. Use “Copy config snippet” or “Copy link” directly; for PNG-only tools, point the icon field at the PNG link."
+  "文件名区分大小写，点击“复制配置片段”或“复制链接”即可直接使用；只支持 PNG 的工具把 icon 指向 PNG 链接即可。": "File names are case-sensitive. Use “Copy config snippet” or “Copy link” directly; for PNG-only tools, point the icon field at the PNG link.",
+  "另附 288 × 288 PNG 与 Windows 通用 ICO 包。": "Also available as 288 × 288 PNG and a Windows common ICO pack.",
+  "复制 ICO 图标包下载链接": "Copy the ICO pack download link",
+  "Windows 通用 ICO 包（Releases 发布，不含旗帜，16–256 七尺寸 RGBA，约 64 MB），也适用于 Web / Electron 等；macOS 建议转 .icns，Linux 直接使用 SVG / PNG。": "Windows common ICO pack (via GitHub Releases, flags excluded, multi-size 16–256 RGBA, ~64 MB). Also works for Web / Electron; use .icns on macOS and SVG / PNG on Linux."
 };
 
   const storageKey = 'qure-language';
